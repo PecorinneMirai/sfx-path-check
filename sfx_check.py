@@ -20,6 +20,11 @@ def portable_key(part):
     return ud.normalize("NFC", ud.normalize("NFC", part).casefold()).rstrip(" .")
 
 
+def has_audio_suffix(name):
+    # Ignore trailing dots/spaces only for classification. Report the real name.
+    return Path(name.rstrip(" .")).suffix.lower() in AUDIO
+
+
 def inspect_paths(paths):
     issues = []
     components = set()
@@ -91,7 +96,7 @@ def scan(root, relative_budget=None):
                 record(e)
         for name in names:
             path = folder / name
-            if path.suffix.lower() not in AUDIO:
+            if not has_audio_suffix(name):
                 continue
             try:
                 if is_link(path):
@@ -136,8 +141,11 @@ def main():
     try:
         result = scan(args.folder, args.relative_budget)
     except OSError as error:
-        print(f"Cannot scan: {ascii(str(error))}", file=sys.stderr)
-        return 2
+        if not args.json:
+            print(f"Cannot scan: {ascii(str(error))}", file=sys.stderr)
+            return 2
+        result = {"audio_files": 0, "skipped_links": 0, "issues": [],
+                  "scan_errors": [{"path": ".", "error": error.strerror or str(error)}]}
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=True))
     else:

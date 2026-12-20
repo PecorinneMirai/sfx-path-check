@@ -5,7 +5,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from sfx_check import inspect_paths, relative_budget_issues
+from sfx_check import has_audio_suffix, inspect_paths, relative_budget_issues
 
 SCRIPT = Path(__file__).with_name("sfx_check.py")
 
@@ -31,6 +31,42 @@ class ScanTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             result = self.run_scan(Path(tmp) / "missing")
             self.assertEqual(result.returncode, 2)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["audio_files"], 0)
+            self.assertEqual(report["issues"], [])
+            self.assertEqual(len(report["scan_errors"]), 1)
+            self.assertEqual(report["scan_errors"][0]["path"], ".")
+            self.assertTrue(report["scan_errors"][0]["error"])
+            self.assertNotIn(tmp, result.stdout)
+
+    def test_audio_names_with_trailing_spaces_and_dots(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            malformed = {"door.wav ", "bell.WAV.", "click.ogg. "}
+            for name in {"room.flac", "ignore.txt "} | malformed:
+                try:
+                    (root / name).touch()
+                except OSError:
+                    if name in malformed or name == "ignore.txt ":
+                        self.skipTest("Volume cannot create names ending in spaces or dots")
+                    raise
+            if not malformed.issubset({path.name for path in root.iterdir()}):
+                self.skipTest("Volume trims trailing spaces or dots")
+            result = self.run_scan(root)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["audio_files"], 4)
+            self.assertEqual(report["scan_errors"], [])
+            self.assertEqual(report["issues"],
+                             [{"code": "windows-trailing", "paths": [name]}
+                              for name in sorted(malformed)])
+
+    def test_audio_suffix_classification_with_trailing_spaces_and_dots(self):
+        for name in ("door.wav ", "bell.WAV.", "click.ogg. "):
+            with self.subTest(name=name):
+                self.assertTrue(has_audio_suffix(name))
+                self.assertEqual(inspect_paths([(name,)])[0]["code"], "windows-trailing")
+        self.assertFalse(has_audio_suffix("ignore.txt "))
 
     def test_collision_cli(self):
         with TemporaryDirectory() as tmp:

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Detect audio files whose extensions are followed by trailing spaces or periods.
+  Reports retain the exact filename ([#1](https://github.com/PecorinneMirai/sfx-path-check/issues/1)).
+- Keep JSON output on root-folder scan errors and preserve exit code `2`
+  ([#2](https://github.com/PecorinneMirai/sfx-path-check/issues/2)).
+
 ## 0.2.0 — First public release
 - Optional relative-path length warnings with a configurable UTF-16 unit budget.
 - Reports include the measured units and supplied threshold in text and JSON.
