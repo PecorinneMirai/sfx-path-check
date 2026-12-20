@@ -74,3 +74,8 @@ python3 -m unittest -v
 維護者：[PecorinneMirai](https://github.com/PecorinneMirai)。
 本專案採 [MIT 授權](LICENSE)。功能變更見 [CHANGELOG](CHANGELOG.md)，
 回報問題及測試方式見 [CONTRIBUTING](CONTRIBUTING.md)。
+
+
+## 實測紀錄
+
+在 macOS 上用預設設定掃描一個含 36 個音訊檔的本機資料夾，沒有發現命名問題、掃描錯誤或跳過的連結。這次只做唯讀掃描，未在 Windows 上驗證實際搬移。
